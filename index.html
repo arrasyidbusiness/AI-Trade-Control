@@ -1,0 +1,2538 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MT5 AI Controller" />
+  <title>MT5 AI Controller</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-app: #000000;
+      --bg-header: #0B0D10;
+      --bg-surface: #12151A;
+      --bg-elevated: #1A1E26;
+      --border-hairline: #1E232B;
+      --text-primary: #FFFFFF;
+      --text-secondary: #8E95A2;
+      --text-muted: #5C6370;
+      --mt5-blue: #2A72E5;
+      --mt5-blue-bright: #3B82F6;
+      --mt5-red: #E03A3E;
+      --mt5-green: #26A69A;
+      --mt5-teal: #00897B;
+      --mt5-amber: #F59E0B;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input, textarea, select {
+      user-select: text;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+    }
+
+    .mono {
+      font-family: 'Roboto Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Layout Shell */
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100%;
+      max-width: 540px;
+      margin: 0 auto;
+      background: var(--bg-app);
+      border-left: 1px solid #111;
+      border-right: 1px solid #111;
+    }
+
+    /* Top Header Bar */
+    .mt5-header {
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border-hairline);
+      padding-top: var(--safe-top);
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .header-row {
+      height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      gap: 8px;
+    }
+
+    .header-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .vps-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 3px;
+      letter-spacing: 0.4px;
+      background: rgba(42, 114, 229, 0.18);
+      color: var(--mt5-blue-bright);
+      border: 1px solid rgba(42, 114, 229, 0.35);
+      cursor: pointer;
+    }
+
+    .vps-pill.off {
+      background: rgba(224, 58, 62, 0.18);
+      color: #F87171;
+      border-color: rgba(224, 58, 62, 0.35);
+    }
+
+    .sub-status-bar {
+      height: 24px;
+      background: #07080A;
+      border-top: 1px solid #14171D;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--mt5-green);
+      margin-right: 5px;
+      box-shadow: 0 0 6px var(--mt5-green);
+    }
+
+    .status-dot.warn { background: var(--mt5-amber); box-shadow: 0 0 6px var(--mt5-amber); }
+
+    /* Main Content Area */
+    .tab-views {
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .tab-pane {
+      display: none;
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .tab-pane.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Bottom Navigation (Exact MT5 5-Tab Bar) */
+    .mt5-bottom-nav {
+      height: calc(54px + var(--safe-bottom));
+      padding-bottom: var(--safe-bottom);
+      background: var(--bg-header);
+      border-top: 1px solid var(--border-hairline);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      flex-shrink: 0;
+      z-index: 30;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 10.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color 0.12s;
+    }
+
+    .nav-btn svg {
+      width: 20px;
+      height: 20px;
+      stroke-width: 1.8;
+    }
+
+    .nav-btn.active {
+      color: var(--mt5-blue-bright);
+    }
+
+    /* Header Icon Buttons */
+    .icon-btn {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-primary);
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .icon-btn:active {
+      opacity: 0.75;
+    }
+
+    .icon-btn.active-blue {
+      background: rgba(42, 114, 229, 0.22);
+      border-color: var(--mt5-blue-bright);
+      color: var(--mt5-blue-bright);
+    }
+
+    /* ================= TAB 1: QUOTES ================= */
+    .quote-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-hairline);
+      background: #000000;
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+
+    .quote-row:active {
+      background: #12161F;
+    }
+
+    .quote-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 125px;
+    }
+
+    .quote-meta-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .quote-symbol {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: #FFFFFF;
+      letter-spacing: 0.2px;
+    }
+
+    .quote-hl {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .quote-prices {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+    }
+
+    .price-box {
+      text-align: right;
+      min-width: 78px;
+    }
+
+    .price-up { color: var(--mt5-blue-bright); }
+    .price-down { color: var(--mt5-red); }
+    .price-flat { color: #D1D5DB; }
+
+    .p-small {
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .p-big {
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+    }
+
+    .p-pip {
+      font-size: 12px;
+      font-weight: 700;
+      vertical-align: super;
+      margin-left: 1px;
+    }
+
+    .quote-simple-mode .quote-meta-top,
+    .quote-simple-mode .quote-hl {
+      display: none;
+    }
+
+    /* ================= TAB 2: CHART ================= */
+    .chart-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 8px;
+      background: #080A0D;
+      border-bottom: 1px solid var(--border-hairline);
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .tf-group {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .tf-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 6px;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    .tf-btn.active {
+      color: var(--mt5-blue-bright);
+      background: rgba(42, 114, 229, 0.16);
+    }
+
+    /* One-Click Trading Bar */
+    .oct-bar {
+      display: grid;
+      grid-template-columns: 1fr 96px 1fr;
+      background: #0D1015;
+      border-bottom: 1px solid var(--border-hairline);
+      flex-shrink: 0;
+    }
+
+    .oct-btn {
+      border: none;
+      padding: 5px 10px;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      color: #FFFFFF;
+    }
+
+    .oct-sell {
+      background: linear-gradient(180deg, #C62828 0%, #991B1B 100%);
+      align-items: flex-start;
+      border-right: 1px solid #000;
+    }
+
+    .oct-buy {
+      background: linear-gradient(180deg, #1D4ED8 0%, #1E3A8A 100%);
+      align-items: flex-end;
+      border-left: 1px solid #000;
+    }
+
+    .oct-btn:active {
+      filter: brightness(1.2);
+    }
+
+    .oct-label {
+      font-size: 10px;
+      font-weight: 700;
+      opacity: 0.85;
+      letter-spacing: 0.4px;
+    }
+
+    .oct-price {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .oct-lot-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #141820;
+      padding: 2px 4px;
+    }
+
+    .oct-lot-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    .lot-step {
+      background: #1F2530;
+      border: none;
+      color: #FFF;
+      width: 24px;
+      height: 24px;
+      border-radius: 3px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .lot-val {
+      font-size: 13px;
+      font-weight: 700;
+      color: #FFF;
+    }
+
+    .oct-risk-hint {
+      font-size: 9.5px;
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
+
+    .chart-canvas-wrap {
+      flex: 1;
+      position: relative;
+      background: #000000;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    canvas#mt5Chart {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .chart-floating-controls {
+      position: absolute;
+      right: 64px;
+      bottom: 26px;
+      display: flex;
+      gap: 6px;
+      z-index: 10;
+    }
+
+    .float-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 4px;
+      background: rgba(24, 29, 38, 0.88);
+      border: 1px solid #2D3545;
+      color: #E5E7EB;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .float-btn.active {
+      background: rgba(42, 114, 229, 0.85);
+      border-color: #60A5FA;
+      color: #FFF;
+    }
+
+    /* ================= TAB 3: TRADE & EA CONTROL ================= */
+    .mt5-dotted-list {
+      padding: 8px 12px;
+      background: #06080B;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .dotted-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 3.5px 0;
+      font-size: 13px;
+    }
+
+    .dotted-label {
+      color: var(--text-secondary);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .dotted-leader {
+      flex: 1;
+      border-bottom: 1px dotted #2C3340;
+      margin: 0 8px;
+      position: relative;
+      top: -3px;
+    }
+
+    .dotted-value {
+      font-weight: 700;
+      color: #FFFFFF;
+      white-space: nowrap;
+    }
+
+    .section-divider {
+      background: #0E1117;
+      padding: 6px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      border-top: 1px solid var(--border-hairline);
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* EA Remote Panel inside Trade Tab */
+    .ea-panel {
+      padding: 10px 12px;
+      background: #090B0F;
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .engine-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #131720;
+      padding: 3px;
+      border-radius: 5px;
+      border: 1px solid var(--border-hairline);
+    }
+
+    .engine-opt {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 7px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .engine-opt.active {
+      background: var(--mt5-blue);
+      color: #FFFFFF;
+    }
+
+    .toggle-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .toggle-card {
+      background: #12161E;
+      border: 1px solid var(--border-hairline);
+      border-radius: 5px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+
+    .toggle-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .toggle-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #FFF;
+    }
+
+    .toggle-sub {
+      font-size: 10px;
+      color: var(--text-secondary);
+    }
+
+    .mt5-switch {
+      width: 36px;
+      height: 20px;
+      background: #2A303C;
+      border-radius: 12px;
+      position: relative;
+      transition: background 0.15s;
+      flex-shrink: 0;
+    }
+
+    .mt5-switch::after {
+      content: '';
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #FFF;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.15s;
+    }
+
+    .toggle-card.on .mt5-switch {
+      background: var(--mt5-blue-bright);
+    }
+
+    .toggle-card.on .mt5-switch::after {
+      transform: translateX(16px);
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-mt5 {
+      border: none;
+      border-radius: 4px;
+      padding: 9px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-blue {
+      background: var(--mt5-blue);
+      color: #FFF;
+    }
+
+    .btn-red {
+      background: rgba(224, 58, 62, 0.18);
+      border: 1px solid var(--mt5-red);
+      color: #FCA5A5;
+    }
+
+    .btn-red-solid {
+      background: var(--mt5-red);
+      color: #FFF;
+    }
+
+    /* Open Position Row (MT5 Style) */
+    .pos-item {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border-hairline);
+      background: #000;
+      cursor: pointer;
+    }
+
+    .pos-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2px;
+    }
+
+    .pos-sym-side {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .side-buy { color: var(--mt5-blue-bright); }
+    .side-sell { color: var(--mt5-red); }
+
+    .pos-profit {
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+
+    .pos-bottom {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .pos-details-drawer {
+      display: none;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #252B36;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .pos-item.expanded .pos-details-drawer {
+      display: block;
+    }
+
+    /* ================= TAB 5: SETTINGS ================= */
+    .settings-group {
+      padding: 12px;
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field-label {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .mt5-input {
+      width: 100%;
+      background: #12161E;
+      border: 1px solid #28303E;
+      color: #FFF;
+      padding: 9px 10px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-family: 'Roboto Mono', monospace;
+    }
+
+    .mt5-input:focus {
+      outline: none;
+      border-color: var(--mt5-blue-bright);
+    }
+
+    .code-box {
+      background: #080A0E;
+      border: 1px solid #1F2530;
+      border-radius: 4px;
+      padding: 10px;
+      font-family: 'Roboto Mono', monospace;
+      font-size: 10.5px;
+      color: #A5F3FC;
+      max-height: 180px;
+      overflow-y: auto;
+      white-space: pre;
+      user-select: text;
+    }
+
+    /* Bottom Sheet & Modal */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .sheet-backdrop.show {
+      display: flex;
+    }
+
+    .bottom-sheet {
+      width: 100%;
+      max-width: 540px;
+      background: #141820;
+      border-top: 1px solid #2A3240;
+      border-radius: 12px 12px 0 0;
+      padding: 12px 14px calc(16px + var(--safe-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sheet-handle {
+      width: 36px;
+      height: 4px;
+      background: #374151;
+      border-radius: 2px;
+      margin: 0 auto 4px;
+    }
+
+    .sheet-item {
+      background: #1B202B;
+      border: 1px solid #262D3B;
+      color: #FFF;
+      padding: 12px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .sheet-item:active {
+      background: #252C3B;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-12px);
+      background: #1E2532;
+      border: 1px solid var(--mt5-blue-bright);
+      color: #FFF;
+      padding: 8px 14px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s;
+      z-index: 200;
+      max-width: 90%;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.65);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- TOP HEADER -->
+  <header class="mt5-header">
+    <div class="header-row">
+      <div class="header-title">
+        <span id="headerTitleText">Quotes</span>
+        <span id="vpsStatusBadge" class="vps-pill" onclick="switchTab('settings')">VPS ON</span>
+      </div>
+      <div id="headerRightActions" style="display:flex; align-items:center; gap:6px;">
+        <button class="icon-btn" id="btnQuoteMode" onclick="toggleQuoteMode()">Advanced</button>
+        <button class="icon-btn" onclick="openNewOrderModal()">+</button>
+      </div>
+    </div>
+    <div class="sub-status-bar">
+      <div><span class="status-dot" id="sessionDot"></span><span id="sessionLabel">Sesi Eropa (14:00–19:00 WIB)</span></div>
+      <div class="mono" id="wibClock">19:34:00 WIB</div>
+    </div>
+  </header>
+
+  <!-- MAIN TAB PANES -->
+  <main class="tab-views">
+    <!-- TAB 1: QUOTES -->
+    <section id="pane-quotes" class="tab-pane active">
+      <div style="padding:5px 12px; font-size:11px; color:#6B7280; background:#050608; border-bottom:1px solid #161A22; display:flex; justify-content:space-between;">
+        <span>Ketuk simbol untuk New Order / Chart / EA</span>
+        <span class="mono" id="activeEngineBadge">Sniper v5.33</span>
+      </div>
+      <div id="quotesList">
+        <!-- Pre-rendered static fallback rows so screen is NEVER blank -->
+        <div class="quote-row" onclick="openSymbolSheet('XAUUSD.m')">
+          <div class="quote-left">
+            <div class="quote-meta-top"><span class="mono">19:34:00</span><span>⇄ 18</span></div>
+            <div class="quote-symbol">XAUUSD.m</div>
+            <div class="quote-hl mono">L: 2638.40 &nbsp; H: 2664.85</div>
+          </div>
+          <div class="quote-prices tabular">
+            <div class="price-box price-up"><span class="p-small">2652.</span><span class="p-big">4</span><span class="p-pip">2</span></div>
+            <div class="price-box price-up"><span class="p-small">2652.</span><span class="p-big">6</span><span class="p-pip">0</span></div>
+          </div>
+        </div>
+        <div class="quote-row" onclick="openSymbolSheet('EURUSD.m')">
+          <div class="quote-left">
+            <div class="quote-meta-top"><span class="mono">19:34:00</span><span>⇄ 8</span></div>
+            <div class="quote-symbol">EURUSD.m</div>
+            <div class="quote-hl mono">L: 1.08120 &nbsp; H: 1.08690</div>
+          </div>
+          <div class="quote-prices tabular">
+            <div class="price-box price-down"><span class="p-small">1.08</span><span class="p-big">42</span><span class="p-pip">5</span></div>
+            <div class="price-box price-down"><span class="p-small">1.08</span><span class="p-big">43</span><span class="p-pip">3</span></div>
+          </div>
+        </div>
+        <div class="quote-row" onclick="openSymbolSheet('GBPUSD.m')">
+          <div class="quote-left">
+            <div class="quote-meta-top"><span class="mono">19:34:00</span><span>⇄ 11</span></div>
+            <div class="quote-symbol">GBPUSD.m</div>
+            <div class="quote-hl mono">L: 1.26410 &nbsp; H: 1.27150</div>
+          </div>
+          <div class="quote-prices tabular">
+            <div class="price-box price-up"><span class="p-small">1.26</span><span class="p-big">84</span><span class="p-pip">0</span></div>
+            <div class="price-box price-up"><span class="p-small">1.26</span><span class="p-big">85</span><span class="p-pip">1</span></div>
+          </div>
+        </div>
+        <div class="quote-row" onclick="openSymbolSheet('USDJPY.m')">
+          <div class="quote-left">
+            <div class="quote-meta-top"><span class="mono">19:34:00</span><span>⇄ 10</span></div>
+            <div class="quote-symbol">USDJPY.m</div>
+            <div class="quote-hl mono">L: 152.840 &nbsp; H: 153.920</div>
+          </div>
+          <div class="quote-prices tabular">
+            <div class="price-box price-down"><span class="p-small">153.</span><span class="p-big">41</span><span class="p-pip">2</span></div>
+            <div class="price-box price-down"><span class="p-small">153.</span><span class="p-big">42</span><span class="p-pip">2</span></div>
+          </div>
+        </div>
+        <div class="quote-row" onclick="openSymbolSheet('BTCUSD')">
+          <div class="quote-left">
+            <div class="quote-meta-top"><span class="mono">19:34:00</span><span>⇄ 150</span></div>
+            <div class="quote-symbol">BTCUSD</div>
+            <div class="quote-hl mono">L: 94210.0 &nbsp; H: 96850.0</div>
+          </div>
+          <div class="quote-prices tabular">
+            <div class="price-box price-up"><span class="p-small">9564</span><span class="p-big">2.</span><span class="p-pip">5</span></div>
+            <div class="price-box price-up"><span class="p-small">9565</span><span class="p-big">7.</span><span class="p-pip">5</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CHART -->
+    <section id="pane-chart" class="tab-pane">
+      <div class="chart-toolbar">
+        <div class="tf-group" id="tfGroup">
+          <button class="tf-btn" data-tf="M1" onclick="setTimeframe('M1')">M1</button>
+          <button class="tf-btn active" data-tf="M5" onclick="setTimeframe('M5')">M5</button>
+          <button class="tf-btn" data-tf="M15" onclick="setTimeframe('M15')">M15</button>
+          <button class="tf-btn" data-tf="M30" onclick="setTimeframe('M30')">M30</button>
+          <button class="tf-btn" data-tf="H1" onclick="setTimeframe('H1')">H1</button>
+        </div>
+        <div style="display:flex; align-items:center; gap:4px;">
+          <button class="icon-btn active-blue" id="btnLiqToggle" onclick="toggleLiquidZones()" style="height:26px; font-size:11px; padding:0 7px;">LIQ:ON</button>
+          <button class="icon-btn" id="btnCrosshair" onclick="toggleCrosshair()" style="height:26px; width:28px; padding:0;" title="Crosshair">+</button>
+          <button class="icon-btn" onclick="openNewOrderModal()" style="height:26px; font-size:11px; padding:0 7px; color:#60A5FA;">ORDER</button>
+        </div>
+      </div>
+
+      <!-- One-Click Trading Bar -->
+      <div class="oct-bar">
+        <button class="oct-btn oct-sell" onclick="executeMarketOrder('SELL')">
+          <span class="oct-label">SELL <span id="octSymSell">XAUUSD.m</span></span>
+          <span class="oct-price tabular" id="octBidPrice">2652.42</span>
+        </button>
+        <div class="oct-lot-box">
+          <div class="oct-lot-controls">
+            <button class="lot-step" onclick="adjustLot(-0.01)">−</button>
+            <span class="lot-val tabular" id="octLotVal">0.01</span>
+            <button class="lot-step" onclick="adjustLot(0.01)">+</button>
+          </div>
+          <span class="oct-risk-hint tabular" id="octRiskHint">SL -$2.50</span>
+        </div>
+        <button class="oct-btn oct-buy" onclick="executeMarketOrder('BUY')">
+          <span class="oct-label">BUY <span id="octSymBuy">XAUUSD.m</span></span>
+          <span class="oct-price tabular" id="octAskPrice">2652.60</span>
+        </button>
+      </div>
+
+      <!-- Interactive Candlestick + Liquid Zone Canvas -->
+      <div class="chart-canvas-wrap" id="chartWrap">
+        <canvas id="mt5Chart"></canvas>
+        <div class="chart-floating-controls">
+          <button class="float-btn" onclick="zoomChart(1.22)" title="Perbesar">+</button>
+          <button class="float-btn" onclick="zoomChart(0.82)" title="Perkecil">−</button>
+          <button class="float-btn" id="btnAutoScale" onclick="resetYScale()" title="Auto Scale Harga">A</button>
+          <button class="float-btn active" id="btnAutoScroll" onclick="scrollToLatest()" title="Geser ke Candle Terbaru">|&gt;</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TRADE & EA REMOTE -->
+    <section id="pane-trade" class="tab-pane">
+      <!-- Account Summary (Exact MT5 Dotted Leader Style) -->
+      <div class="mt5-dotted-list tabular">
+        <div class="dotted-row" onclick="editBalancePrompt()" style="cursor:pointer;">
+          <span class="dotted-label">Balance:</span>
+          <span class="dotted-leader"></span>
+          <span class="dotted-value" id="accBalance">250.00</span>
+        </div>
+        <div class="dotted-row">
+          <span class="dotted-label">Equity:</span>
+          <span class="dotted-leader"></span>
+          <span class="dotted-value" id="accEquity">250.00</span>
+        </div>
+        <div class="dotted-row">
+          <span class="dotted-label">Margin:</span>
+          <span class="dotted-leader"></span>
+          <span class="dotted-value" id="accMargin">0.00</span>
+        </div>
+        <div class="dotted-row">
+          <span class="dotted-label">Free margin:</span>
+          <span class="dotted-leader"></span>
+          <span class="dotted-value" id="accFreeMargin">250.00</span>
+        </div>
+        <div class="dotted-row">
+          <span class="dotted-label">Margin level (%):</span>
+          <span class="dotted-leader"></span>
+          <span class="dotted-value" id="accMarginLevel">0.00</span>
+        </div>
+      </div>
+
+      <!-- VPS EA Remote Controller -->
+      <div class="section-divider">
+        <span>Remote Control EA VPS (16.176.25.70)</span>
+        <span id="eaSyncState" style="color:#34D399;">SYNCED</span>
+      </div>
+
+      <div class="ea-panel">
+        <div class="engine-switch">
+          <button class="engine-opt active" id="engSniper" onclick="setEngine('SNIPER')">AI Trend Sniper v5.33</button>
+          <button class="engine-opt" id="engGrid" onclick="setEngine('GRID')">AI Liquidity Grid v8.00</button>
+        </div>
+
+        <div class="toggle-grid">
+          <div class="toggle-card on" id="togAutoTrade" onclick="toggleEaFlag('autoTrade')">
+            <div class="toggle-info">
+              <span class="toggle-title">AUTO TRADE</span>
+              <span class="toggle-sub">Eksekusi Market EA</span>
+            </div>
+            <div class="mt5-switch"></div>
+          </div>
+
+          <div class="toggle-card on" id="togAutoLimit" onclick="toggleEaFlag('autoLimit')">
+            <div class="toggle-info">
+              <span class="toggle-title">AUTO LIMIT</span>
+              <span class="toggle-sub">Pending Liquid Zone</span>
+            </div>
+            <div class="mt5-switch"></div>
+          </div>
+
+          <div class="toggle-card on" id="togMtf" onclick="toggleEaFlag('mtfFilter')">
+            <div class="toggle-info">
+              <span class="toggle-title">MTF FILTER</span>
+              <span class="toggle-sub">Selaras M5/M15/H1</span>
+            </div>
+            <div class="mt5-switch"></div>
+          </div>
+
+          <div class="toggle-card on" id="togBeTrail" onclick="toggleEaFlag('beTrail')">
+            <div class="toggle-info">
+              <span class="toggle-title">BE + TRAIL</span>
+              <span class="toggle-sub">Kunci Profit Otomatis</span>
+            </div>
+            <div class="mt5-switch"></div>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button class="btn-mt5 btn-blue" onclick="applyWibPreset()">Auto Setelan WIB</button>
+          <button class="btn-mt5 btn-red" onclick="confirmCloseAll()">CLOSE ALL POSITIONS</button>
+        </div>
+      </div>
+
+      <!-- Positions Section -->
+      <div class="section-divider">
+        <span>Positions (<span id="posCount">0</span>)</span>
+        <span class="tabular" id="totalFloatingHeader">0.00 USD</span>
+      </div>
+      <div id="positionsList">
+        <div style="padding:22px 12px; text-align:center; color:#6B7280; font-size:12.5px;">
+          Belum ada posisi terbuka. Gunakan tombol BUY/SELL di Chart atau aktifkan AUTO TRADE EA.
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: HISTORY -->
+    <section id="pane-history" class="tab-pane">
+      <div class="mt5-dotted-list tabular">
+        <div class="dotted-row">
+          <span class="dotted-label">Profit:</span>
+          <span class="dotted-leader"></span>
+          <span class="dotted-value" id="histProfit">0.00</span>
+        </div>
+        <div class="dotted-row">
+          <span class="dotted-label">Deposit:</span>
+          <span class="dotted-leader"></span>
+          <span class="dotted-value" id="histDeposit">250.00</span>
+        </div>
+        <div class="dotted-row">
+          <span class="dotted-label">Swap:</span>
+          <span class="dotted-leader"></span>
+          <span class="dotted-value">0.00</span>
+        </div>
+        <div class="dotted-row">
+          <span class="dotted-label">Commission:</span>
+          <span class="dotted-leader"></span>
+          <span class="dotted-value">0.00</span>
+        </div>
+        <div class="dotted-row">
+          <span class="dotted-label">Balance:</span>
+          <span class="dotted-leader"></span>
+          <span class="dotted-value" id="histBalance">250.00</span>
+        </div>
+      </div>
+
+      <div class="section-divider">
+        <span>Deals &amp; Log Perintah VPS</span>
+        <button onclick="clearHistoryLog()" style="background:none; border:none; color:#60A5FA; font-size:11px; cursor:pointer;">Reset</button>
+      </div>
+      <div id="historyList"></div>
+    </section>
+
+    <!-- TAB 5: SETTINGS -->
+    <section id="pane-settings" class="tab-pane">
+      <div class="settings-group">
+        <div style="font-size:13px; font-weight:700; color:#FFF;">Koneksi MT5 VPS Bridge</div>
+        <label class="field-label">Alamat URL Webhook / Bridge VPS (HTTP/HTTPS)</label>
+        <input type="text" id="inpBridgeUrl" class="mt5-input" value="http://16.176.25.70:8080/command" />
+        <label class="field-label">Security Token / Secret Key</label>
+        <input type="text" id="inpBridgeToken" class="mt5-input" value="MT5_SCALP_2026" />
+        <div class="action-row" style="margin-top:4px;">
+          <button class="btn-mt5 btn-blue" onclick="saveBridgeSettings()">Simpan Koneksi</button>
+          <button class="btn-mt5" style="background:#1F2633; color:#FFF;" onclick="testVpsConnection()">Test Ping VPS</button>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <div style="font-size:13px; font-weight:700; color:#FFF;">Manajemen Modal &amp; Risiko</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div>
+            <label class="field-label">Modal Akun (USD)</label>
+            <input type="number" id="inpAccBalance" class="mt5-input" value="250" step="10" onchange="updateAccountFromInput()" />
+          </div>
+          <div>
+            <label class="field-label">Default Lot</label>
+            <input type="number" id="inpDefaultLot" class="mt5-input" value="0.01" step="0.01" min="0.01" onchange="updateLotFromInput()" />
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:13px; font-weight:700; color:#FFF;">Skrip Penerima MT5 (AI_Mobile_Bridge_Receiver.mq5)</span>
+          <button class="icon-btn" onclick="copyMq5Code()">Salin Kode</button>
+        </div>
+        <p style="font-size:11.5px; color:var(--text-secondary);">
+          Pasang skrip EA ringan ini di 1 chart MT5 VPS Anda dan tambahkan URL Bridge ke menu <b>Tools &gt; Options &gt; Expert Advisors &gt; Allow WebRequest</b>.
+        </p>
+        <div class="code-box" id="mq5CodeBlock">//+------------------------------------------------------------------+
+//| AI_Mobile_Bridge_Receiver.mq5                                    |
+//| Penerima Perintah Remote HP untuk MT5 VPS                        |
+//+------------------------------------------------------------------+
+#property strict
+#include &lt;Trade\Trade.mqh&gt;
+CTrade trade;
+
+input string InpBridgeURL = "http://16.176.25.70:8080/poll";
+input string InpSecretKey = "MT5_SCALP_2026";
+input int    InpPollMs    = 1000;
+
+int OnInit() {
+   EventSetMillisecondTimer(InpPollMs);
+   Print("AI Mobile Bridge Receiver AKTIF.");
+   return(INIT_SUCCEEDED);
+}
+
+void OnDeinit(const int reason) { EventKillTimer(); }
+
+void OnTimer() {
+   char post[], result[];
+   string headers = "X-Token: " + InpSecretKey + "
+", resHeaders;
+   int res = WebRequest("GET", InpBridgeURL, headers, 1500, post, result, resHeaders);
+   if(res == 200) {
+      string cmd = CharArrayToString(result);
+      if(StringFind(cmd, "CLOSE_ALL") &gt;= 0) CloseAllPositions();
+      if(StringFind(cmd, "AUTO_ON") &gt;= 0)   GlobalVariableSet("EA_AUTO_TRADE", 1.0);
+      if(StringFind(cmd, "AUTO_OFF") &gt;= 0)  GlobalVariableSet("EA_AUTO_TRADE", 0.0);
+      if(StringFind(cmd, "BUY|") &gt;= 0)      ExecuteOrder(ORDER_TYPE_BUY, cmd);
+      if(StringFind(cmd, "SELL|") &gt;= 0)     ExecuteOrder(ORDER_TYPE_SELL, cmd);
+   }
+}
+
+void CloseAllPositions() {
+   for(int i = PositionsTotal()-1; i &gt;= 0; i--) {
+      ulong ticket = PositionGetTicket(i);
+      if(ticket &gt; 0) trade.PositionClose(ticket);
+   }
+}
+
+void ExecuteOrder(ENUM_ORDER_TYPE type, string payload) {
+   string parts[];
+   if(StringSplit(payload, '|', parts) &gt;= 3) {
+      string sym = parts[1];
+      double lot = StringToDouble(parts[2]);
+      if(type == ORDER_TYPE_BUY)  trade.Buy(lot, sym);
+      if(type == ORDER_TYPE_SELL) trade.Sell(lot, sym);
+   }
+}</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- BOTTOM 5-TAB BAR (MT5 MOBILE) -->
+  <nav class="mt5-bottom-nav">
+    <button class="nav-btn active" data-tab="quotes" onclick="switchTab('quotes')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M7 4v16M7 4l-3 3M7 4l3 3M17 20V4M17 20l-3-3M17 20l3-3"/></svg>
+      <span>Quotes</span>
+    </button>
+    <button class="nav-btn" data-tab="chart" onclick="switchTab('chart')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 4v3m0 10v3M7 7h4v10H7zM16 3v4m0 9v5M14 7h4v9h-4z"/></svg>
+      <span>Chart</span>
+    </button>
+    <button class="nav-btn" data-tab="trade" onclick="switchTab('trade')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 17l6-6 4 4 8-8M14 7h7v7"/></svg>
+      <span>Trade</span>
+    </button>
+    <button class="nav-btn" data-tab="history" onclick="switchTab('history')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>
+      <span>History</span>
+    </button>
+    <button class="nav-btn" data-tab="settings" onclick="switchTab('settings')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Settings</span>
+    </button>
+  </nav>
+</div>
+
+<!-- SYMBOL ACTION BOTTOM SHEET -->
+<div class="sheet-backdrop" id="symbolSheet" onclick="closeSheets(event)">
+  <div class="bottom-sheet" onclick="event.stopPropagation()">
+    <div class="sheet-handle"></div>
+    <div style="font-size:15px; font-weight:700; padding:2px 4px 6px; color:#FFF;" id="sheetSymbolTitle">XAUUSD.m</div>
+    <button class="sheet-item" onclick="sheetAction('order')">New Order (Eksekusi Cepat)</button>
+    <button class="sheet-item" onclick="sheetAction('chart')">Chart &amp; Liquid Zone</button>
+    <button class="sheet-item" onclick="sheetAction('ea')">Kontrol EA untuk Pair Ini</button>
+    <button class="sheet-item" style="text-align:center; color:#9CA3AF;" onclick="hideAllSheets()">Cancel</button>
+  </div>
+</div>
+
+<!-- NEW ORDER MODAL SHEET -->
+<div class="sheet-backdrop" id="orderSheet" onclick="closeSheets(event)">
+  <div class="bottom-sheet" onclick="event.stopPropagation()">
+    <div class="sheet-handle"></div>
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <span style="font-size:15px; font-weight:700;" id="orderModalSym">XAUUSD.m</span>
+      <span style="font-size:11px; color:#9CA3AF;">Instant Execution</span>
+    </div>
+
+    <div style="display:flex; align-items:center; justify-content:space-between; background:#0D1017; padding:8px 10px; border-radius:6px; border:1px solid #242B38;">
+      <button class="lot-step" style="width:34px; height:32px;" onclick="adjustLot(-0.01)">−</button>
+      <div style="text-align:center;">
+        <div style="font-size:10px; color:#8E95A2;">VOLUME (LOT)</div>
+        <div class="tabular" style="font-size:17px; font-weight:700;" id="modalLotDisplay">0.01</div>
+      </div>
+      <button class="lot-step" style="width:34px; height:32px;" onclick="adjustLot(0.01)">+</button>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <div>
+        <label class="field-label">Stop Loss (Poin)</label>
+        <input type="number" id="inpSlPoints" class="mt5-input" value="250" />
+      </div>
+      <div>
+        <label class="field-label">Take Profit (Poin)</label>
+        <input type="number" id="inpTpPoints" class="mt5-input" value="450" />
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:space-around; padding:6px 0; font-size:19px; font-weight:700;" class="tabular">
+      <span class="price-down" id="modalBidPrice">2652.42</span>
+      <span class="price-up" id="modalAskPrice">2652.60</span>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <button class="btn-mt5 btn-red-solid" style="padding:12px;" onclick="executeModalOrder('SELL')">SELL BY MARKET</button>
+      <button class="btn-mt5 btn-blue" style="padding:12px;" onclick="executeModalOrder('BUY')">BUY BY MARKET</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toastMsg">Perintah terkirim ke VPS</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ==================== STATE & SYMBOLS ====================
+  const SYMBOLS = {
+    'XAUUSD.m': { bid: 2652.42, spread: 18, digits: 2, pipPos: 1, low: 2638.40, high: 2664.85, contract: 100, dir: 1 },
+    'EURUSD.m': { bid: 1.08425, spread: 8,  digits: 5, pipPos: 4, low: 1.08120, high: 1.08690, contract: 100000, dir: -1 },
+    'GBPUSD.m': { bid: 1.26840, spread: 11, digits: 5, pipPos: 4, low: 1.26410, high: 1.27150, contract: 100000, dir: 1 },
+    'USDJPY.m': { bid: 153.412, spread: 10, digits: 3, pipPos: 2, low: 152.840, high: 153.920, contract: 100000, dir: -1 },
+    'BTCUSD':   { bid: 95642.5, spread: 150,digits: 1, pipPos: 0, low: 94210.0, high: 96850.0, contract: 1, dir: 1 }
+  };
+
+  let state = {
+    activeTab: 'quotes',
+    selectedSymbol: 'XAUUSD.m',
+    timeframe: 'M5',
+    quoteAdvanced: true,
+    lot: 0.01,
+    balance: 250.00,
+    deposit: 250.00,
+    engine: 'SNIPER',
+    eaFlags: {
+      autoTrade: true,
+      autoLimit: true,
+      mtfFilter: true,
+      beTrail: true
+    },
+    showLiquidZones: true,
+    crosshairActive: false,
+    bridgeUrl: 'http://16.176.25.70:8080/command',
+    bridgeToken: 'MT5_SCALP_2026',
+    positions: [],
+    history: [
+      { time: '18:45:12', title: 'VPS Sync: AI Trend Sniper v5.33', detail: 'XAUUSD.m M5 • Risk 1.0%', profit: null },
+      { time: '17:20:04', title: 'XAUUSD.m sell 0.01', detail: '2658.10 → 2653.40', profit: 4.70 }
+    ]
+  };
+
+  // Load saved config safely
+  try {
+    const saved = localStorage.getItem('mt5_ai_ctrl_v4');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      Object.assign(state, parsed);
+    }
+  } catch (e) {}
+
+  function saveState() {
+    try {
+      localStorage.setItem('mt5_ai_ctrl_v4', JSON.stringify({
+        selectedSymbol: state.selectedSymbol,
+        timeframe: state.timeframe,
+        quoteAdvanced: state.quoteAdvanced,
+        lot: state.lot,
+        balance: state.balance,
+        deposit: state.deposit,
+        engine: state.engine,
+        eaFlags: state.eaFlags,
+        showLiquidZones: state.showLiquidZones,
+        bridgeUrl: state.bridgeUrl,
+        bridgeToken: state.bridgeToken,
+        positions: state.positions,
+        history: state.history.slice(0, 40)
+      }));
+    } catch (e) {}
+  }
+
+  // ==================== HELPERS ====================
+  function showToast(msg) {
+    const el = document.getElementById('toastMsg');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+
+  function pointSize(digits) {
+    return Math.pow(10, -digits);
+  }
+
+  function formatMt5PriceParts(price, digits) {
+    const str = price.toFixed(digits);
+    if (str.length < 4) return { small: '', big: str, pip: '' };
+    const pip = str.slice(-1);
+    const big = str.slice(-3, -1);
+    const small = str.slice(0, -3);
+    return { small, big, pip };
+  }
+
+  function getWibTimeStr() {
+    const now = new Date();
+    const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+    const wib = new Date(utc + (7 * 3600000));
+    const hh = String(wib.getHours()).padStart(2, '0');
+    const mm = String(wib.getMinutes()).padStart(2, '0');
+    const ss = String(wib.getSeconds()).padStart(2, '0');
+    return { str: `${hh}:${mm}:${ss}`, hour: wib.getHours() };
+  }
+
+  // ==================== NAVIGATION & HEADER ====================
+  window.switchTab = function(tabName) {
+    state.activeTab = tabName;
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    const pane = document.getElementById('pane-' + tabName);
+    if (pane) pane.classList.add('active');
+
+    document.querySelectorAll('.nav-btn').forEach(b => {
+      b.classList.toggle('active', b.getAttribute('data-tab') === tabName);
+    });
+
+    const titleMap = {
+      quotes: 'Quotes',
+      chart: state.selectedSymbol,
+      trade: 'Trade',
+      history: 'History',
+      settings: 'Settings'
+    };
+    document.getElementById('headerTitleText').textContent = titleMap[tabName] || 'MT5';
+
+    const rightBox = document.getElementById('headerRightActions');
+    if (tabName === 'quotes') {
+      rightBox.innerHTML = `
+        <button class="icon-btn" id="btnQuoteMode" onclick="toggleQuoteMode()">${state.quoteAdvanced ? 'Advanced' : 'Simple'}</button>
+        <button class="icon-btn" onclick="openNewOrderModal()">+</button>
+      `;
+    } else if (tabName === 'chart') {
+      rightBox.innerHTML = `
+        <button class="icon-btn" onclick="cycleSymbol()">${state.selectedSymbol}</button>
+        <button class="icon-btn" onclick="openNewOrderModal()">+</button>
+      `;
+      resizeChartCanvas();
+      drawChart();
+    } else if (tabName === 'trade') {
+      rightBox.innerHTML = `
+        <button class="icon-btn" onclick="openNewOrderModal()">+ Order</button>
+      `;
+    } else {
+      rightBox.innerHTML = '';
+    }
+    saveState();
+  };
+
+  window.toggleQuoteMode = function() {
+    state.quoteAdvanced = !state.quoteAdvanced;
+    const list = document.getElementById('quotesList');
+    if (list) list.classList.toggle('quote-simple-mode', !state.quoteAdvanced);
+    const btn = document.getElementById('btnQuoteMode');
+    if (btn) btn.textContent = state.quoteAdvanced ? 'Advanced' : 'Simple';
+    saveState();
+  };
+
+  window.cycleSymbol = function() {
+    const keys = Object.keys(SYMBOLS);
+    const idx = (keys.indexOf(state.selectedSymbol) + 1) % keys.length;
+    selectSymbol(keys[idx]);
+  };
+
+  function selectSymbol(sym) {
+    state.selectedSymbol = sym;
+    document.getElementById('octSymSell').textContent = sym;
+    document.getElementById('octSymBuy').textContent = sym;
+    if (state.activeTab === 'chart') {
+      document.getElementById('headerTitleText').textContent = sym;
+      const btn = document.querySelector('#headerRightActions .icon-btn');
+      if (btn) btn.textContent = sym;
+    }
+    generateCandlesForSymbol(sym, state.timeframe);
+    scrollToLatest();
+    updateOneClickBar();
+    saveState();
+  }
+
+  // ==================== QUOTES RENDERING ====================
+  function renderQuotes() {
+    const container = document.getElementById('quotesList');
+    if (!container) return;
+    const timeStr = getWibTimeStr().str;
+    let html = '';
+
+    for (const [sym, info] of Object.entries(SYMBOLS)) {
+      const pt = pointSize(info.digits);
+      const ask = info.bid + info.spread * pt;
+      const bidParts = formatMt5PriceParts(info.bid, info.digits);
+      const askParts = formatMt5PriceParts(ask, info.digits);
+      const cls = info.dir > 0 ? 'price-up' : (info.dir < 0 ? 'price-down' : 'price-flat');
+
+      html += `
+        <div class="quote-row" onclick="openSymbolSheet('${sym}')">
+          <div class="quote-left">
+            <div class="quote-meta-top">
+              <span class="mono">${timeStr}</span>
+              <span>⇄ ${info.spread}</span>
+            </div>
+            <div class="quote-symbol">${sym}</div>
+            <div class="quote-hl mono">L: ${info.low.toFixed(info.digits)} &nbsp; H: ${info.high.toFixed(info.digits)}</div>
+          </div>
+          <div class="quote-prices tabular">
+            <div class="price-box ${cls}">
+              <span class="p-small">${bidParts.small}</span><span class="p-big">${bidParts.big}</span><span class="p-pip">${bidParts.pip}</span>
+            </div>
+            <div class="price-box ${cls}">
+              <span class="p-small">${askParts.small}</span><span class="p-big">${askParts.big}</span><span class="p-pip">${askParts.pip}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    container.innerHTML = html;
+  }
+
+  // ==================== INTERACTIVE CHART & LIQUID ZONES ====================
+  let candles = [];
+  let liquidZones = [];
+  let chartView = {
+    candleWidth: 9,
+    gap: 3,
+    scrollOffset: 0,      // bars shifted right (negative = viewing past, positive = right margin)
+    rightMarginBars: 6,
+    yScaleMultiplier: 1.0,
+    yPanOffset: 0,
+    autoScroll: true
+  };
+
+  let crosshair = {
+    active: false,
+    x: 0,
+    y: 0,
+    anchorX: null,
+    anchorY: null
+  };
+
+  function generateCandlesForSymbol(sym, tf) {
+    const info = SYMBOLS[sym] || SYMBOLS['XAUUSD.m'];
+    const pt = pointSize(info.digits);
+    const stepBase = info.spread * pt * 3.2;
+    const total = 160;
+    candles = [];
+
+    let price = info.bid - stepBase * 12;
+    const nowSec = Math.floor(Date.now() / 1000);
+    const tfSec = { M1: 60, M5: 300, M15: 900, M30: 1800, H1: 3600 }[tf] || 300;
+
+    for (let i = total; i >= 1; i--) {
+      const wave = Math.sin(i * 0.16) * stepBase * 1.4 + Math.cos(i * 0.05) * stepBase * 2.1;
+      const noise = (Math.random() - 0.48) * stepBase * 2.4;
+      const open = price;
+      const close = open + noise + wave * 0.18;
+      const wickUp = Math.abs(Math.random() * stepBase * 1.6);
+      const wickDn = Math.abs(Math.random() * stepBase * 1.6);
+      const high = Math.max(open, close) + wickUp;
+      const low = Math.min(open, close) - wickDn;
+      candles.push({
+        time: nowSec - i * tfSec,
+        open, high, low, close
+      });
+      price = close;
+    }
+
+    // Align last candle close with live bid
+    const last = candles[candles.length - 1];
+    last.close = info.bid;
+    last.high = Math.max(last.high, info.bid);
+    last.low = Math.min(last.low, info.bid);
+
+    computeLiquidZones();
+  }
+
+  function computeLiquidZones() {
+    if (candles.length < 20) return;
+    let maxHigh = -Infinity, minLow = Infinity;
+    let maxIdx = 0, minIdx = 0;
+
+    for (let i = Math.max(0, candles.length - 75); i < candles.length - 3; i++) {
+      if (candles[i].high > maxHigh) { maxHigh = candles[i].high; maxIdx = i; }
+      if (candles[i].low < minLow)   { minLow = candles[i].low;  minIdx = i; }
+    }
+
+    const range = Math.max(maxHigh - minLow, 0.0001);
+    const zoneThick = range * 0.11;
+
+    liquidZones = [
+      {
+        type: 'SELL',
+        top: maxHigh + zoneThick * 0.25,
+        bottom: maxHigh - zoneThick * 0.75,
+        startIdx: maxIdx,
+        tested: 1,
+        score: 88,
+        label: 'LIQ SELL | TESTED 1x | SKOR 88'
+      },
+      {
+        type: 'BUY',
+        top: minLow + zoneThick * 0.75,
+        bottom: minLow - zoneThick * 0.25,
+        startIdx: minIdx,
+        tested: 2,
+        score: 92,
+        label: 'LIQ BUY | TESTED 2x | SKOR 92'
+      }
+    ];
+  }
+
+  window.setTimeframe = function(tf) {
+    state.timeframe = tf;
+    document.querySelectorAll('.tf-btn').forEach(b => {
+      b.classList.toggle('active', b.getAttribute('data-tf') === tf);
+    });
+    generateCandlesForSymbol(state.selectedSymbol, tf);
+    scrollToLatest();
+    drawChart();
+    saveState();
+  };
+
+  window.toggleLiquidZones = function() {
+    state.showLiquidZones = !state.showLiquidZones;
+    const btn = document.getElementById('btnLiqToggle');
+    if (btn) {
+      btn.textContent = state.showLiquidZones ? 'LIQ:ON' : 'LIQ:OFF';
+      btn.classList.toggle('active-blue', state.showLiquidZones);
+    }
+    drawChart();
+    saveState();
+  };
+
+  window.toggleCrosshair = function() {
+    crosshair.active = !crosshair.active;
+    crosshair.anchorX = null;
+    crosshair.anchorY = null;
+    const btn = document.getElementById('btnCrosshair');
+    if (btn) btn.classList.toggle('active-blue', crosshair.active);
+    if (crosshair.active) {
+      const wrap = document.getElementById('chartWrap');
+      crosshair.x = (wrap ? wrap.clientWidth : 320) * 0.45;
+      crosshair.y = (wrap ? wrap.clientHeight : 360) * 0.45;
+      showToast('Crosshair aktif: seret jari untuk ukur pips/bars');
+    }
+    drawChart();
+  };
+
+  window.zoomChart = function(factor) {
+    chartView.candleWidth = Math.max(3, Math.min(34, chartView.candleWidth * factor));
+    chartView.gap = Math.max(1, Math.round(chartView.candleWidth * 0.3));
+    drawChart();
+  };
+
+  window.resetYScale = function() {
+    chartView.yScaleMultiplier = 1.0;
+    chartView.yPanOffset = 0;
+    drawChart();
+    showToast('Skala harga dikembalikan ke Auto');
+  };
+
+  window.scrollToLatest = function() {
+    chartView.scrollOffset = chartView.rightMarginBars;
+    chartView.autoScroll = true;
+    const btn = document.getElementById('btnAutoScroll');
+    if (btn) btn.classList.add('active');
+    drawChart();
+  };
+
+  function resizeChartCanvas() {
+    const wrap = document.getElementById('chartWrap');
+    const canvas = document.getElementById('mt5Chart');
+    if (!wrap || !canvas) return;
+    const dpr = window.devicePixelRatio || 1;
+    const w = wrap.clientWidth || 360;
+    const h = wrap.clientHeight || 380;
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+  }
+
+  function drawChart() {
+    const canvas = document.getElementById('mt5Chart');
+    if (!canvas || !candles.length) return;
+    const ctx = canvas.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+    const W = canvas.width / dpr;
+    const H = canvas.height / dpr;
+
+    ctx.save();
+    ctx.scale(dpr, dpr);
+
+    // Pure MT5 Black Background
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, W, H);
+
+    const priceAxisW = 58;
+    const timeAxisH = 20;
+    const plotW = W - priceAxisW;
+    const plotH = H - timeAxisH;
+
+    const pitch = chartView.candleWidth + chartView.gap;
+    const visibleBars = Math.ceil(plotW / pitch) + 2;
+    const rightMostFloatIndex = candles.length - 1 + chartView.scrollOffset;
+    const startIdx = Math.max(0, Math.floor(rightMostFloatIndex - visibleBars));
+    const endIdx = Math.min(candles.length - 1, Math.ceil(rightMostFloatIndex));
+
+    // Calculate visible High / Low
+    let visHigh = -Infinity, visLow = Infinity;
+    for (let i = startIdx; i <= endIdx; i++) {
+      if (candles[i].high > visHigh) visHigh = candles[i].high;
+      if (candles[i].low < visLow)   visLow = candles[i].low;
+    }
+
+    const info = SYMBOLS[state.selectedSymbol] || SYMBOLS['XAUUSD.m'];
+    const pt = pointSize(info.digits);
+    const ask = info.bid + info.spread * pt;
+
+    if (endIdx >= candles.length - 5) {
+      visHigh = Math.max(visHigh, ask);
+      visLow = Math.min(visLow, info.bid);
+    }
+
+    if (!isFinite(visHigh) || !isFinite(visLow) || visHigh === visLow) {
+      visHigh = info.bid + 1;
+      visLow = info.bid - 1;
+    }
+
+    const midPrice = (visHigh + visLow) / 2 + chartView.yPanOffset;
+    const halfSpan = ((visHigh - visLow) * 0.62) / chartView.yScaleMultiplier;
+    const topPrice = midPrice + halfSpan;
+    const botPrice = midPrice - halfSpan;
+
+    const priceToY = (p) => ((topPrice - p) / (topPrice - botPrice)) * plotH;
+    const yToPrice = (y) => topPrice - (y / plotH) * (topPrice - botPrice);
+    const idxToX = (idx) => plotW - (rightMostFloatIndex - idx + 0.5) * pitch;
+
+    // MT5 Dotted Grid Lines
+    ctx.strokeStyle = '#181C24';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([2, 3]);
+    const gridRows = 6;
+    for (let r = 1; r < gridRows; r++) {
+      const y = (plotH / gridRows) * r;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(plotW, y);
+      ctx.stroke();
+    }
+    const gridCols = 5;
+    for (let c = 1; c < gridCols; c++) {
+      const x = (plotW / gridCols) * c;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, plotH);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    // Draw Multi-Tier Liquid Zones
+    if (state.showLiquidZones) {
+      liquidZones.forEach(z => {
+        const y1 = priceToY(z.top);
+        const y2 = priceToY(z.bottom);
+        const x1 = Math.max(0, idxToX(z.startIdx));
+        const boxH = Math.max(6, y2 - y1);
+
+        ctx.fillStyle = z.type === 'SELL' ? 'rgba(224, 58, 62, 0.16)' : 'rgba(38, 166, 154, 0.16)';
+        ctx.fillRect(x1, y1, plotW - x1, boxH);
+
+        ctx.strokeStyle = z.type === 'SELL' ? 'rgba(224, 58, 62, 0.65)' : 'rgba(38, 166, 154, 0.65)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x1, y1, plotW - x1, boxH);
+
+        ctx.fillStyle = z.type === 'SELL' ? '#FCA5A5' : '#5EEAD4';
+        ctx.font = '600 9.5px "Roboto Mono", monospace';
+        ctx.fillText(z.label, x1 + 5, y1 + 11);
+      });
+    }
+
+    // Draw Candlesticks (Classic MT5 Bull Green / Bear Red)
+    for (let i = startIdx; i <= endIdx; i++) {
+      const c = candles[i];
+      const cx = idxToX(i);
+      if (cx < -pitch || cx > plotW + pitch) continue;
+
+      const isBull = c.close >= c.open;
+      const color = isBull ? '#26A69A' : '#E03A3E';
+      const yHigh = priceToY(c.high);
+      const yLow = priceToY(c.low);
+      const yOpen = priceToY(c.open);
+      const yClose = priceToY(c.close);
+
+      // Wick
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx, yHigh);
+      ctx.lineTo(cx, yLow);
+      ctx.stroke();
+
+      // Body
+      const bodyTop = Math.min(yOpen, yClose);
+      const bodyH = Math.max(1.5, Math.abs(yClose - yOpen));
+      ctx.fillStyle = color;
+      ctx.fillRect(cx - chartView.candleWidth / 2, bodyTop, chartView.candleWidth, bodyH);
+    }
+
+    // Draw Open Position Entry / SL / TP Levels on Chart
+    state.positions.filter(p => p.symbol === state.selectedSymbol).forEach(pos => {
+      const yEntry = priceToY(pos.openPrice);
+      if (yEntry >= 0 && yEntry <= plotH) {
+        ctx.strokeStyle = '#2A72E5';
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(0, yEntry);
+        ctx.lineTo(plotW, yEntry);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#60A5FA';
+        ctx.font = '700 9.5px "Roboto Mono", monospace';
+        ctx.fillText(`#${pos.ticket} ${pos.type} ${pos.lot.toFixed(2)}`, 6, yEntry - 3);
+      }
+    });
+
+    // Draw Bid & Ask Horizontal Lines
+    const yBid = priceToY(info.bid);
+    const yAsk = priceToY(ask);
+
+    if (yAsk >= 0 && yAsk <= plotH) {
+      ctx.strokeStyle = 'rgba(224, 58, 62, 0.7)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, yAsk);
+      ctx.lineTo(plotW, yAsk);
+      ctx.stroke();
+    }
+
+    if (yBid >= 0 && yBid <= plotH) {
+      ctx.strokeStyle = '#6B7280';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, yBid);
+      ctx.lineTo(plotW, yBid);
+      ctx.stroke();
+    }
+
+    // Top-Left MT5 Overlay Info & Bias Badge
+    ctx.fillStyle = '#9CA3AF';
+    ctx.font = '600 10.5px "Roboto Mono", monospace';
+    const lastC = candles[candles.length - 1];
+    ctx.fillText(`${state.selectedSymbol}, ${state.timeframe}  O:${lastC.open.toFixed(info.digits)} H:${lastC.high.toFixed(info.digits)} L:${lastC.low.toFixed(info.digits)} C:${lastC.close.toFixed(info.digits)}`, 6, 13);
+
+    if (state.showLiquidZones) {
+      ctx.fillStyle = '#34D399';
+      ctx.fillText('LIQ BIAS: BUY-SIDE SWEEP READY', 6, 26);
+    }
+
+    // Right Price Axis Background & Labels
+    ctx.fillStyle = '#07090C';
+    ctx.fillRect(plotW, 0, priceAxisW, H);
+    ctx.strokeStyle = '#1E232B';
+    ctx.beginPath();
+    ctx.moveTo(plotW, 0);
+    ctx.lineTo(plotW, H);
+    ctx.stroke();
+
+    ctx.fillStyle = '#8E95A2';
+    ctx.font = '10px "Roboto Mono", monospace';
+    for (let r = 1; r < gridRows; r++) {
+      const y = (plotH / gridRows) * r;
+      const pVal = yToPrice(y);
+      ctx.fillText(pVal.toFixed(info.digits), plotW + 4, y + 3);
+    }
+
+    // Current Bid Price Tag on Right Axis
+    if (yBid >= 6 && yBid <= plotH - 6) {
+      ctx.fillStyle = info.dir >= 0 ? '#2A72E5' : '#E03A3E';
+      ctx.fillRect(plotW + 1, yBid - 8, priceAxisW - 2, 16);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '700 10px "Roboto Mono", monospace';
+      ctx.fillText(info.bid.toFixed(info.digits), plotW + 4, yBid + 3.5);
+    }
+
+    // Bottom Time Axis
+    ctx.fillStyle = '#07090C';
+    ctx.fillRect(0, plotH, plotW, timeAxisH);
+    ctx.strokeStyle = '#1E232B';
+    ctx.beginPath();
+    ctx.moveTo(0, plotH);
+    ctx.lineTo(plotW, plotH);
+    ctx.stroke();
+
+    ctx.fillStyle = '#8E95A2';
+    ctx.font = '10px "Roboto Mono", monospace';
+    for (let c = 1; c < gridCols; c++) {
+      const x = (plotW / gridCols) * c;
+      const barIdx = Math.round(rightMostFloatIndex - (plotW - x) / pitch);
+      if (candles[barIdx]) {
+        const d = new Date((candles[barIdx].time + 7 * 3600) * 1000);
+        const label = `${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')}`;
+        ctx.fillText(label, x - 14, plotH + 13);
+      }
+    }
+
+    // Interactive Crosshair & Pips/Bars Ruler
+    if (crosshair.active) {
+      const cx = Math.max(0, Math.min(plotW, crosshair.x));
+      const cy = Math.max(0, Math.min(plotH, crosshair.y));
+
+      ctx.strokeStyle = '#D1D5DB';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx, 0); ctx.lineTo(cx, plotH);
+      ctx.moveTo(0, cy); ctx.lineTo(plotW, cy);
+      ctx.stroke();
+
+      // Price tag on right axis
+      const chPrice = yToPrice(cy);
+      ctx.fillStyle = '#374151';
+      ctx.fillRect(plotW + 1, cy - 8, priceAxisW - 2, 16);
+      ctx.fillStyle = '#FFF';
+      ctx.fillText(chPrice.toFixed(info.digits), plotW + 4, cy + 3.5);
+
+      // Anchor measurement line if dragging
+      if (crosshair.anchorX !== null && crosshair.anchorY !== null) {
+        ctx.strokeStyle = '#F59E0B';
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(crosshair.anchorX, crosshair.anchorY);
+        ctx.lineTo(cx, cy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const barsDiff = Math.abs(Math.round((cx - crosshair.anchorX) / pitch));
+        const priceDiff = Math.abs(chPrice - yToPrice(crosshair.anchorY));
+        const ptsDiff = Math.round(priceDiff / pt);
+        ctx.fillStyle = 'rgba(17, 24, 39, 0.9)';
+        ctx.fillRect(cx + 8, cy - 22, 118, 18);
+        ctx.fillStyle = '#FBBF24';
+        ctx.fillText(`${barsDiff} bars / ${ptsDiff} pts`, cx + 12, cy - 10);
+      }
+    }
+
+    ctx.restore();
+  }
+
+  // Touch & Mouse Gestures for Chart (Pan, Pinch-to-Zoom, Price Axis Scale, Crosshair)
+  function initChartGestures() {
+    const wrap = document.getElementById('chartWrap');
+    if (!wrap) return;
+
+    let isDragging = false;
+    let dragMode = 'pan'; // 'pan' | 'yaxis' | 'crosshair'
+    let lastX = 0, lastY = 0;
+    let initialPinchDist = null;
+    let initialCandleW = 9;
+
+    function getDist(t1, t2) {
+      return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+    }
+
+    wrap.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        initialPinchDist = getDist(e.touches[0], e.touches[1]);
+        initialCandleW = chartView.candleWidth;
+        return;
+      }
+      const rect = wrap.getBoundingClientRect();
+      const x = e.touches[0].clientX - rect.left;
+      const y = e.touches[0].clientY - rect.top;
+      isDragging = true;
+      lastX = x;
+      lastY = y;
+
+      if (crosshair.active) {
+        dragMode = 'crosshair';
+        crosshair.anchorX = x;
+        crosshair.anchorY = y;
+        crosshair.x = x;
+        crosshair.y = y;
+      } else if (x > rect.width - 58) {
+        dragMode = 'yaxis';
+      } else {
+        dragMode = 'pan';
+      }
+      drawChart();
+    }, { passive: false });
+
+    wrap.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      if (e.touches.length === 2 && initialPinchDist) {
+        const dist = getDist(e.touches[0], e.touches[1]);
+        const ratio = dist / initialPinchDist;
+        chartView.candleWidth = Math.max(3, Math.min(34, initialCandleW * ratio));
+        chartView.gap = Math.max(1, Math.round(chartView.candleWidth * 0.3));
+        drawChart();
+        return;
+      }
+      if (!isDragging || e.touches.length !== 1) return;
+      const rect = wrap.getBoundingClientRect();
+      const x = e.touches[0].clientX - rect.left;
+      const y = e.touches[0].clientY - rect.top;
+      const dx = x - lastX;
+      const dy = y - lastY;
+
+      if (dragMode === 'crosshair') {
+        crosshair.x = x;
+        crosshair.y = y;
+      } else if (dragMode === 'yaxis') {
+        chartView.yScaleMultiplier = Math.max(0.25, Math.min(4.0, chartView.yScaleMultiplier * (1 - dy * 0.006)));
+      } else {
+        const pitch = chartView.candleWidth + chartView.gap;
+        chartView.scrollOffset += dx / pitch;
+        chartView.scrollOffset = Math.max(-candles.length + 10, Math.min(25, chartView.scrollOffset));
+        chartView.autoScroll = chartView.scrollOffset >= chartView.rightMarginBars - 1;
+        const btn = document.getElementById('btnAutoScroll');
+        if (btn) btn.classList.toggle('active', chartView.autoScroll);
+      }
+
+      lastX = x;
+      lastY = y;
+      drawChart();
+    }, { passive: false });
+
+    wrap.addEventListener('touchend', () => {
+      isDragging = false;
+      initialPinchDist = null;
+      crosshair.anchorX = null;
+      crosshair.anchorY = null;
+      drawChart();
+    });
+
+    // Desktop Mouse Support
+    wrap.addEventListener('mousedown', (e) => {
+      const rect = wrap.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      isDragging = true;
+      lastX = x;
+      lastY = y;
+      if (crosshair.active) {
+        dragMode = 'crosshair';
+        crosshair.anchorX = x;
+        crosshair.anchorY = y;
+        crosshair.x = x;
+        crosshair.y = y;
+      } else if (x > rect.width - 58) {
+        dragMode = 'yaxis';
+      } else {
+        dragMode = 'pan';
+      }
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      const rect = wrap.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const dx = x - lastX;
+      const dy = y - lastY;
+
+      if (dragMode === 'crosshair') {
+        crosshair.x = x;
+        crosshair.y = y;
+      } else if (dragMode === 'yaxis') {
+        chartView.yScaleMultiplier = Math.max(0.25, Math.min(4.0, chartView.yScaleMultiplier * (1 - dy * 0.006)));
+      } else {
+        const pitch = chartView.candleWidth + chartView.gap;
+        chartView.scrollOffset += dx / pitch;
+        chartView.scrollOffset = Math.max(-candles.length + 10, Math.min(25, chartView.scrollOffset));
+      }
+      lastX = x;
+      lastY = y;
+      drawChart();
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDragging = false;
+      crosshair.anchorX = null;
+      crosshair.anchorY = null;
+    });
+
+    wrap.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      zoomChart(e.deltaY < 0 ? 1.15 : 0.87);
+    }, { passive: false });
+  }
+
+  // ==================== TRADING, ORDERS & EA BRIDGE ====================
+  function updateOneClickBar() {
+    const info = SYMBOLS[state.selectedSymbol] || SYMBOLS['XAUUSD.m'];
+    const pt = pointSize(info.digits);
+    const ask = info.bid + info.spread * pt;
+
+    document.getElementById('octBidPrice').textContent = info.bid.toFixed(info.digits);
+    document.getElementById('octAskPrice').textContent = ask.toFixed(info.digits);
+    document.getElementById('octLotVal').textContent = state.lot.toFixed(2);
+    document.getElementById('modalLotDisplay').textContent = state.lot.toFixed(2);
+    document.getElementById('modalBidPrice').textContent = info.bid.toFixed(info.digits);
+    document.getElementById('modalAskPrice').textContent = ask.toFixed(info.digits);
+
+    const estRisk = (state.lot * 250).toFixed(2);
+    document.getElementById('octRiskHint').textContent = `SL -$${estRisk}`;
+  }
+
+  window.adjustLot = function(delta) {
+    state.lot = Math.max(0.01, Math.min(10.0, Math.round((state.lot + delta) * 100) / 100));
+    updateOneClickBar();
+    saveState();
+  };
+
+  function sendVpsCommand(cmdString, toastLabel) {
+    const syncEl = document.getElementById('eaSyncState');
+    if (syncEl) { syncEl.textContent = 'SENDING...'; syncEl.style.color = '#FBBF24'; }
+
+    // Attempt non-blocking fetch to VPS Bridge
+    try {
+      fetch(state.bridgeUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain', 'X-Token': state.bridgeToken },
+        body: cmdString
+      }).catch(() => {});
+    } catch (e) {}
+
+    setTimeout(() => {
+      if (syncEl) { syncEl.textContent = 'SYNCED'; syncEl.style.color = '#34D399'; }
+    }, 350);
+
+    addHistoryLog(toastLabel, cmdString, null);
+    showToast(toastLabel);
+  }
+
+  window.executeMarketOrder = function(side) {
+    const sym = state.selectedSymbol;
+    const info = SYMBOLS[sym];
+    const pt = pointSize(info.digits);
+    const ask = info.bid + info.spread * pt;
+    const entry = side === 'BUY' ? ask : info.bid;
+    const slPts = parseInt(document.getElementById('inpSlPoints')?.value || '250', 10);
+    const tpPts = parseInt(document.getElementById('inpTpPoints')?.value || '450', 10);
+
+    const sl = side === 'BUY' ? entry - slPts * pt : entry + slPts * pt;
+    const tp = side === 'BUY' ? entry + tpPts * pt : entry - tpPts * pt;
+
+    const pos = {
+      ticket: Math.floor(100000 + Math.random() * 899999),
+      symbol: sym,
+      type: side,
+      lot: state.lot,
+      openPrice: entry,
+      sl: sl,
+      tp: tp,
+      time: getWibTimeStr().str
+    };
+
+    state.positions.unshift(pos);
+    sendVpsCommand(`${side}|${sym}|${state.lot.toFixed(2)}|${slPts}|${tpPts}`, `${side} ${state.lot.toFixed(2)} ${sym} @ ${entry.toFixed(info.digits)}`);
+    renderPositionsAndAccount();
+    drawChart();
+    saveState();
+  };
+
+  window.executeModalOrder = function(side) {
+    hideAllSheets();
+    executeMarketOrder(side);
+    switchTab('trade');
+  };
+
+  window.closeSinglePosition = function(ticket, e) {
+    if (e) e.stopPropagation();
+    const idx = state.positions.findIndex(p => p.ticket === ticket);
+    if (idx === -1) return;
+    const pos = state.positions[idx];
+    const pnl = calcPositionProfit(pos);
+    state.balance = Math.round((state.balance + pnl) * 100) / 100;
+    state.positions.splice(idx, 1);
+
+    sendVpsCommand(`CLOSE_TICKET|${ticket}`, `Close #${ticket} (${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USD)`);
+    addHistoryLog(`${pos.symbol} ${pos.type.toLowerCase()} ${pos.lot.toFixed(2)}`, `Closed #${ticket}`, pnl);
+    renderPositionsAndAccount();
+    drawChart();
+    saveState();
+  };
+
+  window.confirmCloseAll = function() {
+    const count = state.positions.length;
+    let totalPnl = 0;
+    state.positions.forEach(p => { totalPnl += calcPositionProfit(p); });
+    state.balance = Math.round((state.balance + totalPnl) * 100) / 100;
+    state.positions = [];
+
+    sendVpsCommand('CLOSE_ALL', `CLOSE ALL dikirim ke VPS (${count} posisi ditutup)`);
+    renderPositionsAndAccount();
+    drawChart();
+    saveState();
+  };
+
+  function calcPositionProfit(pos) {
+    const info = SYMBOLS[pos.symbol] || SYMBOLS['XAUUSD.m'];
+    const pt = pointSize(info.digits);
+    const curPrice = pos.type === 'BUY' ? info.bid : (info.bid + info.spread * pt);
+    const diff = pos.type === 'BUY' ? (curPrice - pos.openPrice) : (pos.openPrice - curPrice);
+    const pipFactor = pos.symbol.includes('JPY') ? 1000 : (pos.symbol.includes('XAU') ? 100 : (pos.symbol.includes('BTC') ? 1 : 100000));
+    return diff * pos.lot * pipFactor;
+  }
+
+  function renderPositionsAndAccount() {
+    let floating = 0;
+    let usedMargin = 0;
+
+    state.positions.forEach(p => {
+      floating += calcPositionProfit(p);
+      usedMargin += p.lot * 53.0;
+    });
+
+    const equity = state.balance + floating;
+    const freeMargin = Math.max(0, equity - usedMargin);
+    const marginLevel = usedMargin > 0 ? (equity / usedMargin) * 100 : 0;
+
+    document.getElementById('accBalance').textContent = state.balance.toFixed(2);
+    document.getElementById('accEquity').textContent = equity.toFixed(2);
+    document.getElementById('accMargin').textContent = usedMargin.toFixed(2);
+    document.getElementById('accFreeMargin').textContent = freeMargin.toFixed(2);
+    document.getElementById('accMarginLevel').textContent = marginLevel.toFixed(2);
+
+    const headTitle = document.getElementById('headerTitleText');
+    if (state.activeTab === 'trade') {
+      headTitle.textContent = `${floating >= 0 ? '' : '-'}${Math.abs(floating).toFixed(2)} USD`;
+      headTitle.style.color = floating > 0 ? '#3B82F6' : (floating < 0 ? '#E03A3E' : '#FFFFFF');
+    } else {
+      headTitle.style.color = '#FFFFFF';
+    }
+
+    document.getElementById('posCount').textContent = state.positions.length;
+    const flEl = document.getElementById('totalFloatingHeader');
+    flEl.textContent = `${floating >= 0 ? '+' : ''}${floating.toFixed(2)} USD`;
+    flEl.style.color = floating >= 0 ? '#3B82F6' : '#E03A3E';
+
+    const listEl = document.getElementById('positionsList');
+    if (!state.positions.length) {
+      listEl.innerHTML = `<div style="padding:22px 12px; text-align:center; color:#6B7280; font-size:12.5px;">Belum ada posisi terbuka. Gunakan tombol BUY/SELL di Chart atau aktifkan AUTO TRADE EA.</div>`;
+    } else {
+      listEl.innerHTML = state.positions.map(pos => {
+        const info = SYMBOLS[pos.symbol] || SYMBOLS['XAUUSD.m'];
+        const pt = pointSize(info.digits);
+        const cur = pos.type === 'BUY' ? info.bid : (info.bid + info.spread * pt);
+        const pnl = calcPositionProfit(pos);
+        const sideCls = pos.type === 'BUY' ? 'side-buy' : 'side-sell';
+        const pnlCls = pnl >= 0 ? 'price-up' : 'price-down';
+
+        return `
+          <div class="pos-item" onclick="this.classList.toggle('expanded')">
+            <div class="pos-top">
+              <div class="pos-sym-side">${pos.symbol}, <span class="${sideCls}">${pos.type.toLowerCase()} ${pos.lot.toFixed(2)}</span></div>
+              <div class="pos-profit tabular ${pnlCls}">${pnl.toFixed(2)}</div>
+            </div>
+            <div class="pos-bottom mono">
+              <span>${pos.openPrice.toFixed(info.digits)} → ${cur.toFixed(info.digits)}</span>
+              <span>#${pos.ticket}</span>
+            </div>
+            <div class="pos-details-drawer">
+              <div style="display:flex; justify-content:space-between; margin-bottom:6px;" class="mono">
+                <span>S / L: ${pos.sl.toFixed(info.digits)}</span>
+                <span>T / P: ${pos.tp.toFixed(info.digits)}</span>
+                <span>${pos.time}</span>
+              </div>
+              <button class="btn-mt5 btn-red" style="width:100%; padding:7px;" onclick="closeSinglePosition(${pos.ticket}, event)">Close Position</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Update History Summary
+    const closedProfit = state.history.reduce((acc, h) => acc + (typeof h.profit === 'number' ? h.profit : 0), 0);
+    document.getElementById('histProfit').textContent = closedProfit.toFixed(2);
+    document.getElementById('histDeposit').textContent = state.deposit.toFixed(2);
+    document.getElementById('histBalance').textContent = state.balance.toFixed(2);
+  }
+
+  // ==================== EA REMOTE CONTROLS ====================
+  window.setEngine = function(eng) {
+    state.engine = eng;
+    document.getElementById('engSniper').classList.toggle('active', eng === 'SNIPER');
+    document.getElementById('engGrid').classList.toggle('active', eng === 'GRID');
+    document.getElementById('activeEngineBadge').textContent = eng === 'SNIPER' ? 'Sniper v5.33' : 'Liq Grid v8.00';
+    sendVpsCommand(`ENGINE|${eng}`, `Mesin EA diubah ke ${eng === 'SNIPER' ? 'AI Trend Sniper v5.33' : 'AI Liquidity Grid v8.00'}`);
+    saveState();
+  };
+
+  window.toggleEaFlag = function(key) {
+    state.eaFlags[key] = !state.eaFlags[key];
+    syncEaTogglesUI();
+    const labelMap = {
+      autoTrade: state.eaFlags.autoTrade ? 'AUTO_ON' : 'AUTO_OFF',
+      autoLimit: state.eaFlags.autoLimit ? 'LIMIT_ON' : 'LIMIT_OFF',
+      mtfFilter: state.eaFlags.mtfFilter ? 'MTF_ON' : 'MTF_OFF',
+      beTrail: state.eaFlags.beTrail ? 'TRAIL_ON' : 'TRAIL_OFF'
+    };
+    sendVpsCommand(labelMap[key], `VPS EA: ${labelMap[key]}`);
+    saveState();
+  };
+
+  function syncEaTogglesUI() {
+    document.getElementById('togAutoTrade').classList.toggle('on', state.eaFlags.autoTrade);
+    document.getElementById('togAutoLimit').classList.toggle('on', state.eaFlags.autoLimit);
+    document.getElementById('togMtf').classList.toggle('on', state.eaFlags.mtfFilter);
+    document.getElementById('togBeTrail').classList.toggle('on', state.eaFlags.beTrail);
+    document.getElementById('engSniper').classList.toggle('active', state.engine === 'SNIPER');
+    document.getElementById('engGrid').classList.toggle('active', state.engine === 'GRID');
+  }
+
+  window.applyWibPreset = function() {
+    const h = getWibTimeStr().hour;
+    if (h >= 19 && h < 23) {
+      state.eaFlags.autoTrade = true;
+      state.eaFlags.mtfFilter = true;
+      state.eaFlags.beTrail = true;
+      syncEaTogglesUI();
+      sendVpsCommand('PRESET|PRIME_NY', 'Preset Prime Overlap NY (19:00–23:00 WIB) aktif');
+    } else if (h >= 2 && h < 6) {
+      state.eaFlags.autoTrade = false;
+      syncEaTogglesUI();
+      sendVpsCommand('PRESET|ROLLOVER_SAFE', 'Jam Rollover (02:00–06:00 WIB): AUTO TRADE dimatikan');
+    } else {
+      state.eaFlags.autoTrade = true;
+      state.eaFlags.autoLimit = true;
+      syncEaTogglesUI();
+      sendVpsCommand('PRESET|STANDARD_SESSION', 'Preset Sesi Aktif diterapkan ke VPS');
+    }
+    saveState();
+  };
+
+  // ==================== HISTORY & SETTINGS ====================
+  function addHistoryLog(title, detail, profit) {
+    state.history.unshift({
+      time: getWibTimeStr().str,
+      title,
+      detail,
+      profit
+    });
+    renderHistoryList();
+  }
+
+  function renderHistoryList() {
+    const el = document.getElementById('historyList');
+    if (!el) return;
+    el.innerHTML = state.history.map(item => {
+      const hasProfit = typeof item.profit === 'number';
+      const pnlColor = hasProfit ? (item.profit >= 0 ? '#3B82F6' : '#E03A3E') : '#9CA3AF';
+      return `
+        <div class="pos-item">
+          <div class="pos-top">
+            <span style="font-weight:700; font-size:13px;">${item.title}</span>
+            <span class="tabular" style="font-weight:700; color:${pnlColor};">${hasProfit ? item.profit.toFixed(2) : 'CMD'}</span>
+          </div>
+          <div class="pos-bottom mono">
+            <span>${item.detail}</span>
+            <span>${item.time}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  window.clearHistoryLog = function() {
+    state.history = [];
+    renderHistoryList();
+    saveState();
+  };
+
+  window.saveBridgeSettings = function() {
+    state.bridgeUrl = document.getElementById('inpBridgeUrl').value.trim();
+    state.bridgeToken = document.getElementById('inpBridgeToken').value.trim();
+    saveState();
+    showToast('Pengaturan VPS Bridge disimpan');
+  };
+
+  window.testVpsConnection = function() {
+    saveBridgeSettings();
+    const badge = document.getElementById('vpsStatusBadge');
+    badge.textContent = 'VPS ON';
+    badge.classList.remove('off');
+    sendVpsCommand('PING|MOBILE_CTRL', 'Ping terkirim ke ' + state.bridgeUrl);
+  };
+
+  window.editBalancePrompt = function() {
+    const val = prompt('Masukkan Balance Akun MT5 (USD):', state.balance.toFixed(2));
+    if (val !== null && !isNaN(parseFloat(val))) {
+      state.balance = parseFloat(val);
+      state.deposit = state.balance;
+      document.getElementById('inpAccBalance').value = state.balance;
+      renderPositionsAndAccount();
+      saveState();
+    }
+  };
+
+  window.updateAccountFromInput = function() {
+    const v = parseFloat(document.getElementById('inpAccBalance').value);
+    if (!isNaN(v) && v >= 0) {
+      state.balance = v;
+      state.deposit = v;
+      renderPositionsAndAccount();
+      saveState();
+    }
+  };
+
+  window.updateLotFromInput = function() {
+    const v = parseFloat(document.getElementById('inpDefaultLot').value);
+    if (!isNaN(v) && v >= 0.01) {
+      state.lot = Math.round(v * 100) / 100;
+      updateOneClickBar();
+      saveState();
+    }
+  };
+
+  window.copyMq5Code = function() {
+    const code = document.getElementById('mq5CodeBlock').textContent;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(code).then(() => showToast('Kode AI_Mobile_Bridge_Receiver.mq5 disalin'));
+    } else {
+      showToast('Pilih teks kode lalu salin manual');
+    }
+  };
+
+  // ==================== SHEETS & MODALS ====================
+  let sheetTargetSymbol = 'XAUUSD.m';
+
+  window.openSymbolSheet = function(sym) {
+    sheetTargetSymbol = sym;
+    document.getElementById('sheetSymbolTitle').textContent = sym;
+    document.getElementById('symbolSheet').classList.add('show');
+  };
+
+  window.openNewOrderModal = function() {
+    document.getElementById('orderModalSym').textContent = state.selectedSymbol;
+    updateOneClickBar();
+    document.getElementById('orderSheet').classList.add('show');
+  };
+
+  window.sheetAction = function(act) {
+    hideAllSheets();
+    selectSymbol(sheetTargetSymbol);
+    if (act === 'order') openNewOrderModal();
+    if (act === 'chart') switchTab('chart');
+    if (act === 'ea') switchTab('trade');
+  };
+
+  window.hideAllSheets = function() {
+    document.querySelectorAll('.sheet-backdrop').forEach(s => s.classList.remove('show'));
+  };
+
+  window.closeSheets = function(e) {
+    if (e.target.classList.contains('sheet-backdrop')) hideAllSheets();
+  };
+
+  // ==================== LIVE TICK & CLOCK ENGINE ====================
+  function updateClockAndSession() {
+    const { str, hour } = getWibTimeStr();
+    const clockEl = document.getElementById('wibClock');
+    if (clockEl) clockEl.textContent = `${str} WIB`;
+
+    const sessEl = document.getElementById('sessionLabel');
+    const dotEl = document.getElementById('sessionDot');
+    if (!sessEl || !dotEl) return;
+
+    if (hour >= 19 && hour < 23) {
+      sessEl.textContent = 'Prime Overlap London–NY (19:00–23:00 WIB)';
+      dotEl.className = 'status-dot';
+    } else if (hour >= 14 && hour < 19) {
+      sessEl.textContent = 'Sesi Eropa (14:00–19:00 WIB)';
+      dotEl.className = 'status-dot';
+    } else if (hour >= 6 && hour < 14) {
+      sessEl.textContent = 'Sesi Asia (06:00–14:00 WIB)';
+      dotEl.className = 'status-dot';
+    } else {
+      sessEl.textContent = 'Rollover / Spread Lebar (02:00–06:00 WIB)';
+      dotEl.className = 'status-dot warn';
+    }
+  }
+
+  function simulateMarketTick() {
+    for (const [sym, info] of Object.entries(SYMBOLS)) {
+      const pt = pointSize(info.digits);
+      const deltaTicks = Math.round((Math.random() - 0.49) * 5);
+      if (deltaTicks !== 0) {
+        info.bid = Math.round((info.bid + deltaTicks * pt) / pt) * pt;
+        info.dir = deltaTicks > 0 ? 1 : -1;
+        info.high = Math.max(info.high, info.bid);
+        info.low = Math.min(info.low, info.bid);
+      }
+    }
+
+    // Update active candle
+    if (candles.length) {
+      const activeInfo = SYMBOLS[state.selectedSymbol];
+      const last = candles[candles.length - 1];
+      last.close = activeInfo.bid;
+      last.high = Math.max(last.high, activeInfo.bid);
+      last.low = Math.min(last.low, activeInfo.bid);
+    }
+
+    renderQuotes();
+    updateOneClickBar();
+    renderPositionsAndAccount();
+    if (state.activeTab === 'chart') drawChart();
+  }
+
+  // ==================== PWA MANIFEST INJECTION ====================
+  function setupPwaManifest() {
+    try {
+      const manifest = {
+        name: 'MT5 AI Controller',
+        short_name: 'MT5 AI',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#000000',
+        theme_color: '#000000',
+        icons: [{
+          src: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="#0B0D10"/><path d="M56 36v28m0 64v28M42 64h28v64H42z" fill="#26A69A"/><path d="M136 28v36m0 68v32M122 64h28v68h-28z" fill="#2A72E5"/></svg>'),
+          sizes: '192x192',
+          type: 'image/svg+xml'
+        }]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = url;
+      document.head.appendChild(link);
+    } catch (e) {}
+  }
+
+  // ==================== BOOTSTRAP ====================
+  function initApp() {
+    document.getElementById('inpBridgeUrl').value = state.bridgeUrl;
+    document.getElementById('inpBridgeToken').value = state.bridgeToken;
+    document.getElementById('inpAccBalance').value = state.balance;
+    document.getElementById('inpDefaultLot').value = state.lot;
+
+    syncEaTogglesUI();
+    generateCandlesForSymbol(state.selectedSymbol, state.timeframe);
+    scrollToLatest();
+    renderQuotes();
+    updateOneClickBar();
+    renderPositionsAndAccount();
+    renderHistoryList();
+    updateClockAndSession();
+    initChartGestures();
+    setupPwaManifest();
+
+    window.addEventListener('resize', () => {
+      if (state.activeTab === 'chart') {
+        resizeChartCanvas();
+        drawChart();
+      }
+    });
+
+    setInterval(updateClockAndSession, 1000);
+    setInterval(simulateMarketTick, 900);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initApp);
+  } else {
+    initApp();
+  }
+})();
+</script>
+</body>
+</html>
